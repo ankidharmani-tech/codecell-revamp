@@ -45,20 +45,20 @@ export default function MultiverseHub({
               if (!isLocked) onSelectUniverse(universe, week as Week);
             }}
           >
-            {/* Background Base / Cinematic Layer */}
+            {/* Solid Background Color (revealed when expanded) */}
             <div 
-              className="absolute inset-0 transition-transform duration-[2.5s] ease-out group-hover:scale-105"
+              className="absolute inset-0"
+              style={{ backgroundColor: universe.colors.bg }}
+            />
+
+            {/* Composite Image (Visible only when collapsed) */}
+            <div 
+              className="absolute inset-0 transition-opacity duration-[1.5s] ease-in-out opacity-100 group-hover:opacity-0"
               style={{ 
                 backgroundImage: `url('/images/universes/spider-verse-composite.png')`,
                 backgroundSize: '800% 100%',
                 backgroundPosition: `${(idx / 7) * 100}% center`,
               }}
-            />
-            
-            {/* Tint Overlay to restore atmosphere colors */}
-            <div 
-              className="absolute inset-0 transition-opacity duration-700 opacity-60 mix-blend-overlay group-hover:opacity-30"
-              style={{ backgroundColor: universe.colors.bg }}
             />
             
             {/* Canvas Atmosphere */}

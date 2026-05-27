@@ -330,16 +330,6 @@ export default function SingleWeekNetworkScene({
       exit={{ opacity: 0, scale: 1.05 }}
       transition={{ duration: 0.8, ease: "easeOut" }}
     >
-      {/* Background Image Layer */}
-      <div 
-        className="absolute inset-0 opacity-20 mix-blend-luminosity"
-        style={{ 
-          backgroundImage: `url('/images/universes/spider-verse-composite.png')`,
-          backgroundSize: '800% 100%',
-          backgroundPosition: `${(weekIdx % 8) / 7 * 100}% center`,
-        }}
-      />
-
       <div className="absolute inset-0 pointer-events-none" style={{
         background: `radial-gradient(ellipse at 40% 40%, ${universe.colors.glow}10 0%, transparent 50%), radial-gradient(ellipse at 60% 60%, ${universe.colors.secondary}05 0%, transparent 40%)`,
       }} />
