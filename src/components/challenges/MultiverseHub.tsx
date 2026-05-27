@@ -45,19 +45,21 @@ export default function MultiverseHub({
               if (!isLocked) onSelectUniverse(universe, week as Week);
             }}
           >
-            {/* Background Color */}
+            {/* Background Base / Cinematic Layer */}
             <div 
-              className="absolute inset-0 transition-opacity duration-700"
-              style={{ background: universe.colors.bg }}
+              className="absolute inset-0 transition-transform duration-[2.5s] ease-out group-hover:scale-105"
+              style={{ 
+                backgroundImage: `url('/images/universes/spider-verse-composite.png')`,
+                backgroundSize: '800% 100%',
+                backgroundPosition: `${(idx / 7) * 100}% center`,
+              }}
             />
-
-            {/* Cinematic Image Layer */}
-            {universe.backgroundImage && (
-              <div 
-                className="absolute inset-0 bg-cover bg-center transition-transform duration-[2.5s] ease-out group-hover:scale-105 opacity-40 mix-blend-luminosity"
-                style={{ backgroundImage: `url(${universe.backgroundImage})` }}
-              />
-            )}
+            
+            {/* Tint Overlay to restore atmosphere colors */}
+            <div 
+              className="absolute inset-0 transition-opacity duration-700 opacity-60 mix-blend-overlay group-hover:opacity-30"
+              style={{ backgroundColor: universe.colors.bg }}
+            />
             
             {/* Canvas Atmosphere */}
             <UniverseCanvas universe={universe} isExpanded={isHovered} />
@@ -73,21 +75,7 @@ export default function MultiverseHub({
             {/* Content Container */}
             <div className="absolute inset-0 flex flex-col justify-end p-6 z-10">
               
-              {/* Vertical Text when collapsed */}
-              <AnimatePresence>
-                {!isHovered && (
-                  <motion.div 
-                    className="absolute inset-0 flex items-center justify-center pointer-events-none"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                  >
-                    <div className="transform -rotate-90 whitespace-nowrap text-2xl font-black uppercase tracking-widest text-white/50 group-hover:text-white/80 transition-colors">
-                      {universe.earthId}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {/* Vertical text removed because it is baked into the composite image */}
 
               {/* Expanded Content */}
               <AnimatePresence>
