@@ -1,26 +1,277 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ===================================================
+   CODECELL — Design System
+   A living computational universe.
+   =================================================== */
+
+@theme {
+  /* Void & Surfaces */
+  --color-void: #000000;
+  --color-surface: #06060b;
+  --color-surface-elevated: #0d0d14;
+  --color-surface-card: #11111a;
+  --color-surface-hover: #161621;
+  
+  /* Text */
+  --color-text-primary: #e2e2e8;
+  --color-text-secondary: #6e6e7a;
+  --color-text-tertiary: #3a3a46;
+  --color-text-ghost: #1e1e28;
+  
+  /* Accents */
+  --color-accent-green: #4ade80;
+  --color-accent-green-dim: #166534;
+  --color-accent-green-glow: rgba(74, 222, 128, 0.12);
+  --color-accent-yellow: #fef08a;
+  --color-accent-yellow-dim: #a16207;
+  --color-accent-blue: #4a7cff;
+  --color-accent-blue-dim: #1d3688;
+  --color-accent-warm: #e8a845;
+  --color-accent-warm-dim: #7a5a28;
+  
+  /* Borders */
+  --color-border: #064e3b;
+  --color-border-subtle: #022c22;
+  --color-border-hover: #047857;
+  
+  /* Fonts */
+  --font-display: 'Outfit', system-ui, sans-serif;
+  --font-body: 'Outfit', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* ===================================================
+   Base Reset & Globals
+   =================================================== */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-void);
+  color: var(--color-text-primary);
+  scroll-behavior: auto; /* Lenis handles smooth scroll */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-body);
+  background: var(--color-void);
+  color: var(--color-text-primary);
+  overflow-x: clip;
+  line-height: 1.6;
+}
+
+/* Selection */
+::selection {
+  background: rgba(74, 124, 255, 0.25);
+  color: #ffffff;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-void);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-text-secondary);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-tertiary);
+}
+
+/* ===================================================
+   Typography Scale
+   =================================================== */
+
+.text-display-hero {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 12vw, 10rem);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+}
+
+.text-display-large {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 6vw, 5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.025em;
+}
+
+.text-display-medium {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3.5vw, 3rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.text-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.text-mono-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.text-mono {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.text-body {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+}
+
+.text-body-small {
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+/* ===================================================
+   Glow & Atmospheric Effects
+   =================================================== */
+
+.glow-green {
+  box-shadow: 0 0 20px rgba(74, 222, 128, 0.1),
+              0 0 60px rgba(74, 222, 128, 0.05);
+}
+
+.glow-green-strong {
+  box-shadow: 0 0 20px rgba(74, 222, 128, 0.2),
+              0 0 60px rgba(74, 222, 128, 0.1),
+              0 0 120px rgba(74, 222, 128, 0.05);
+}
+
+.glow-yellow {
+  box-shadow: 0 0 20px rgba(254, 240, 138, 0.1),
+              0 0 60px rgba(254, 240, 138, 0.05);
+}
+
+.glow-blue {
+  box-shadow: 0 0 20px rgba(74, 124, 255, 0.1),
+              0 0 60px rgba(74, 124, 255, 0.05);
+}
+
+.text-glow-green {
+  text-shadow: 0 0 30px rgba(74, 222, 128, 0.3),
+               0 0 60px rgba(74, 222, 128, 0.1);
+}
+
+.text-glow-yellow {
+  text-shadow: 0 0 30px rgba(254, 240, 138, 0.3),
+               0 0 60px rgba(254, 240, 138, 0.1);
+}
+
+.text-glow-blue {
+  text-shadow: 0 0 30px rgba(74, 124, 255, 0.3),
+               0 0 60px rgba(74, 124, 255, 0.1);
+}
+
+.border-glow {
+  border: 1px solid var(--color-border);
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+.border-glow:hover {
+  border-color: var(--color-accent-green-dim);
+  box-shadow: 0 0 30px rgba(74, 222, 128, 0.08);
+}
+
+/* ===================================================
+   Animations
+   =================================================== */
+
+@keyframes pulse-reticle {
+  0%, 100% { opacity: 0.3; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.05); }
+}
+
+@keyframes scanline {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100vh); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes data-pulse {
+  0% { opacity: 0; transform: translateX(-20px); }
+  50% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(20px); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* CRT Scanline overlay */
+.crt-overlay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.08) 2px,
+    rgba(0, 0, 0, 0.08) 4px
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Glass effect */
+.glass {
+  background: rgba(6, 6, 11, 0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--color-border);
+}
+
+/* Noise texture overlay */
+.noise::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
 }
