@@ -26,7 +26,7 @@ export default function ChallengesPage() {
   };
 
   return (
-    <main className="h-[calc(100vh-4rem)] w-full bg-black relative overflow-hidden flex flex-col mt-16">
+    <main className="h-[calc(100dvh-4rem)] w-full bg-black relative overflow-hidden flex flex-col mt-16">
       {viewState.mode !== 'planet' && (
         <MultiverseHub onSelectUniverse={handleSelectUniverse} />
       )}

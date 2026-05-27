@@ -27,7 +27,7 @@ export default function MultiverseHub({
   });
 
   return (
-    <div className="w-full h-[calc(100vh-4rem)] flex overflow-hidden bg-black relative">
+    <div className="w-full h-full flex overflow-hidden bg-black relative">
       {panels.map(({ universe, week }, idx) => {
         const isHovered = hoveredIdx === idx;
         const isLocked = week.status === "locked";
