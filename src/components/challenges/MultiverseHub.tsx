@@ -26,10 +26,14 @@ export default function MultiverseHub({
     return { universe, week };
   });
 
+  // Find default active week
+  const activeIdx = panels.findIndex(p => p.week.status === 'active');
+  const defaultIdx = activeIdx !== -1 ? activeIdx : 0;
+
   return (
     <div className="w-full h-full flex overflow-hidden bg-black relative">
       {panels.map(({ universe, week }, idx) => {
-        const isHovered = hoveredIdx === idx;
+        const isExpanded = hoveredIdx !== null ? hoveredIdx === idx : idx === defaultIdx;
         const isLocked = week.status === "locked";
         
         return (
@@ -37,7 +41,7 @@ export default function MultiverseHub({
             key={universe.earthId}
             className="relative h-full border-r border-white/5 cursor-pointer flex flex-col group overflow-hidden"
             initial={{ flex: 1 }}
-            animate={{ flex: isHovered ? 4 : 1 }}
+            animate={{ flex: isExpanded ? 4 : 1 }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
             onMouseEnter={() => setHoveredIdx(idx)}
             onMouseLeave={() => setHoveredIdx(null)}
@@ -53,7 +57,7 @@ export default function MultiverseHub({
 
             {/* Composite Image (Visible only when collapsed) */}
             <div 
-              className="absolute inset-0 transition-opacity duration-[1.5s] ease-in-out opacity-100 group-hover:opacity-0"
+              className={`absolute inset-0 transition-opacity duration-[1.5s] ease-in-out ${isExpanded ? 'opacity-0' : 'opacity-100'}`}
               style={{ 
                 backgroundImage: `url('/images/universes/spider-verse-composite.png')`,
                 backgroundSize: '800% 100%',
@@ -62,7 +66,7 @@ export default function MultiverseHub({
             />
             
             {/* Canvas Atmosphere */}
-            <UniverseCanvas universe={universe} isExpanded={isHovered} />
+            <UniverseCanvas universe={universe} isExpanded={isExpanded} />
 
             {/* Gradient Overlay for Text Readability */}
             <div 
@@ -79,7 +83,7 @@ export default function MultiverseHub({
 
               {/* Expanded Content */}
               <AnimatePresence>
-                {isHovered && (
+                {isExpanded && (
                   <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
