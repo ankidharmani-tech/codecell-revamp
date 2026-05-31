@@ -1,6 +1,8 @@
 "use client";
 
-import LeaderboardScene from "@/components/leaderboard/LeaderboardScene";
+import dynamic from "next/dynamic";
+
+const LeaderboardScene = dynamic(() => import("@/components/leaderboard/LeaderboardScene"), { ssr: false });
 
 export default function LeaderboardPage() {
   return (

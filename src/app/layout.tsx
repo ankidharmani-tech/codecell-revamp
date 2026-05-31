@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Outfit, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { LenisProvider } from "@/components/providers/LenisProvider";
+import { NavigationBar } from "@/components/layout/NavigationBar";
 
 const outfitDisplay = Outfit({
   variable: "--font-display",
@@ -56,6 +57,7 @@ export default function RootLayout({
     >
       <body className="bg-void text-text-primary antialiased">
         <LenisProvider>
+          <NavigationBar />
           {children}
         </LenisProvider>
       </body>

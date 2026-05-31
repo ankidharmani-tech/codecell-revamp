@@ -8,6 +8,10 @@ import { Logo } from "@/components/common/Logo";
 
 const navLinks = [
   { href: "/challenges", label: "Challenges" },
+  { href: "/leaderboard", label: "Leaderboard" },
+  { href: "/events", label: "Events" },
+  { href: "/tsec-hacks", label: "TSEC Hacks" },
+  { href: "/contact", label: "Contact" },
 ];
 
 export function NavigationBar() {

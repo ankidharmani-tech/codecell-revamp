@@ -1,6 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState, useEffect, useCallback } from "react";
+import { useMemo, useRef, useState } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { Float, OrbitControls } from "@react-three/drei";
+import * as THREE from "three";
 import { motion, AnimatePresence } from "framer-motion";
 
 // Generate 500 mock users for the table
@@ -30,98 +33,34 @@ const generateMockUsers = () => {
 
 const MOCK_LEADERBOARD = generateMockUsers();
 
-// ---- 2D Canvas Background ----
-function ParticleBackground() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    let animId: number;
-    let w = 0, h = 0;
-
-    // Particles
-    const COUNT = 200;
-    const particles = Array.from({ length: COUNT }, () => ({
-      x: Math.random(),
-      y: Math.random(),
-      r: 0.5 + Math.random() * 1.5,
-      speed: 0.0002 + Math.random() * 0.0006,
-      drift: (Math.random() - 0.5) * 0.0003,
-      opacity: 0.1 + Math.random() * 0.25,
-    }));
-
-    const resize = () => {
-      w = canvas.width = canvas.offsetWidth * devicePixelRatio;
-      h = canvas.height = canvas.offsetHeight * devicePixelRatio;
-      ctx.scale(devicePixelRatio, devicePixelRatio);
-    };
-
-    resize();
-    window.addEventListener("resize", resize);
-
-    const draw = () => {
-      const cw = canvas.offsetWidth;
-      const ch = canvas.offsetHeight;
-      ctx.clearRect(0, 0, cw, ch);
-
-      for (const p of particles) {
-        p.y -= p.speed;
-        p.x += p.drift;
-        if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
-        if (p.x < -0.02) p.x = 1.02;
-        if (p.x > 1.02) p.x = -0.02;
-
-        ctx.beginPath();
-        ctx.arc(p.x * cw, p.y * ch, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(74, 124, 255, ${p.opacity})`;
-        ctx.shadowColor = "rgba(74, 124, 255, 0.6)";
-        ctx.shadowBlur = 6;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-      }
-
-      // Large decorative wireframe circle
-      const cx = cw * 0.5;
-      const cy = ch * 0.35;
-      const radius = Math.min(cw, ch) * 0.2;
-      const t = Date.now() * 0.0003;
-      ctx.strokeStyle = "rgba(74, 124, 255, 0.08)";
-      ctx.lineWidth = 1;
-      for (let i = 0; i < 24; i++) {
-        const a1 = (i / 24) * Math.PI * 2 + t;
-        const a2 = ((i + 1) / 24) * Math.PI * 2 + t;
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a1) * radius, cy + Math.sin(a1) * radius);
-        ctx.lineTo(cx + Math.cos(a2) * radius, cy + Math.sin(a2) * radius);
-        ctx.stroke();
-      }
-      // Cross lines
-      for (let i = 0; i < 12; i++) {
-        const a1 = (i / 12) * Math.PI * 2 + t;
-        const a2 = a1 + Math.PI;
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a1) * radius, cy + Math.sin(a1) * radius);
-        ctx.lineTo(cx + Math.cos(a2) * radius, cy + Math.sin(a2) * radius);
-        ctx.strokeStyle = "rgba(74, 124, 255, 0.04)";
-        ctx.stroke();
-      }
-
-      animId = requestAnimationFrame(draw);
-    };
-
-    draw();
-
-    return () => {
-      cancelAnimationFrame(animId);
-      window.removeEventListener("resize", resize);
-    };
+function AmbientDust() {
+  const pointsRef = useRef<THREE.Points>(null);
+  const particleCount = 2000;
+  
+  const positions = useMemo(() => {
+    const pos = new Float32Array(particleCount * 3);
+    for (let i = 0; i < particleCount * 3; i += 3) {
+      pos[i] = (Math.random() - 0.5) * 60;
+      pos[i+1] = Math.random() * 20;
+      pos[i+2] = (Math.random() - 0.5) * 60;
+    }
+    return pos;
   }, []);
 
-  return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-60 pointer-events-none" />;
+  useFrame((state) => {
+    if (pointsRef.current) {
+      pointsRef.current.rotation.y = state.clock.getElapsedTime() * 0.02;
+    }
+  });
+
+  return (
+    <points ref={pointsRef}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" count={particleCount} args={[positions, 3]} />
+      </bufferGeometry>
+      <pointsMaterial size={0.15} color="#4a7cff" transparent opacity={0.4} blending={THREE.AdditiveBlending} />
+    </points>
+  );
 }
 
 export default function LeaderboardScene() {
@@ -134,16 +73,33 @@ export default function LeaderboardScene() {
   return (
     <div className="absolute inset-0 w-full h-full bg-[#021c0e] overflow-hidden">
       
-      {/* 2D Canvas Background */}
-      <ParticleBackground />
+      {/* 3D Background */}
+      <div className="absolute inset-0 z-0 opacity-60 pointer-events-none">
+        <Canvas camera={{ position: [0, 8, 20], fov: 50 }}>
+          <fog attach="fog" args={["#021c0e", 10, 50]} />
+          <ambientLight intensity={0.4} color="#4a7cff" />
+          <directionalLight position={[0, 20, 10]} intensity={1.5} color="#ffffff" />
+          
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
+            <planeGeometry args={[100, 100]} />
+            <meshPhysicalMaterial color="#010a05" metalness={0.9} roughness={0.4} />
+          </mesh>
+          
+          <Float speed={1} floatIntensity={2}>
+            <mesh position={[0, 15, -25]}>
+              <sphereGeometry args={[8, 32, 32]} />
+              <meshBasicMaterial color="#4a7cff" wireframe transparent opacity={0.15} />
+            </mesh>
+          </Float>
 
-      {/* Gradient overlay for depth */}
-      <div className="absolute inset-0 z-[1] bg-gradient-to-b from-[#021c0e]/30 via-transparent to-[#021c0e]/60 pointer-events-none" />
+          <AmbientDust />
+          <OrbitControls enableZoom={false} enablePan={false} autoRotate autoRotateSpeed={0.5} maxPolarAngle={Math.PI / 2 - 0.1} />
+        </Canvas>
+      </div>
 
       {/* 2D Table Overlay */}
       <div className="relative z-10 w-full h-full flex flex-col px-8 pb-12 max-w-6xl mx-auto overflow-hidden">
         <div className="mb-8 border-l-[3px] border-accent-blue pl-6 relative shrink-0" style={{ marginTop: '120px' }}>
-          {/* Decorative small boxes on the border */}
           <div className="absolute left-[-3px] top-0 w-[3px] h-3 bg-white"></div>
           <div className="absolute left-[-3px] bottom-0 w-[3px] h-3 bg-white"></div>
           
@@ -161,12 +117,10 @@ export default function LeaderboardScene() {
         {/* Table Container */}
         <div className="flex-1 min-h-0 bg-black/50 backdrop-blur-2xl border border-accent-blue/20 rounded-xl overflow-hidden flex flex-col shadow-[0_0_40px_rgba(74,124,255,0.1)] relative">
           
-          {/* Sci-Fi Top Accent Line */}
           <div className="h-1 w-full bg-accent-blue/10 flex shrink-0">
             <div className="h-full bg-accent-blue w-1/3 shadow-[0_0_10px_rgba(74,124,255,0.8)]"></div>
           </div>
           
-          {/* Table Header */}
           <div className="grid grid-cols-12 gap-4 px-6 py-4 bg-accent-blue/10 border-b border-accent-blue/30 font-mono text-xs text-accent-blue tracking-widest font-bold">
             <div className="col-span-1">RANK</div>
             <div className="col-span-4">OPERATOR</div>
@@ -175,7 +129,6 @@ export default function LeaderboardScene() {
             <div className="col-span-2 text-right">SCORE</div>
           </div>
 
-          {/* Table Body */}
           <div className="flex-1 overflow-y-auto custom-scrollbar relative">
             <AnimatePresence mode="popLayout">
               {paginatedData.map((user, idx) => {
@@ -211,7 +164,6 @@ export default function LeaderboardScene() {
             </AnimatePresence>
           </div>
 
-          {/* Pagination Footer */}
           <div className="px-6 py-4 border-t border-accent-blue/30 bg-black/80 flex justify-between items-center">
             <span className="font-mono text-xs text-gray-500">
               PAGE {page} OF {totalPages}

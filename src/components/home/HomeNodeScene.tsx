@@ -1,249 +1,162 @@
 "use client";
 
-import { useRef, useEffect, useMemo } from "react";
+import { useRef, useMemo } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Float, Line, Sphere, Html } from "@react-three/drei";
+import * as THREE from "three";
 
-// Node positions in 2D space (we project the 3D positions to a 2D layout)
+// We keep the nodes closer together so the network lines are very visible
 const NODES = [
-  { x: 0, y: 0 },
-  { x: 400, y: -200 },
-  { x: -400, y: -500 },
-  { x: 150, y: -750 },
+  new THREE.Vector3(0, 0, 0),          // Hero (VoidPhase)
+  new THREE.Vector3(15, 5, -30),       // Boot
+  new THREE.Vector3(-15, -5, -60),     // Reveal
+  new THREE.Vector3(5, 0, -90)         // Footer
 ];
 
-interface Particle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  r: number;
-  opacity: number;
+function HubNode({ position, index, scrollProgress }: { position: THREE.Vector3, index: number, scrollProgress: number }) {
+  return (
+    <group position={position}>
+      <Float speed={2} rotationIntensity={0.5} floatIntensity={0.5}>
+        <mesh>
+          <icosahedronGeometry args={[2, 0]} />
+          <meshPhysicalMaterial 
+            color="#34d399"
+            emissive="#10b981"
+            emissiveIntensity={0.5}
+            wireframe
+            transparent
+            opacity={0.4}
+          />
+        </mesh>
+        
+        {/* Core Glowing Sphere */}
+        <Sphere args={[0.5, 16, 16]}>
+          <meshBasicMaterial color="#fef08a" />
+        </Sphere>
+      </Float>
+
+      {/* The square UI reticle */}
+      <Html center position={[0, 0, 0]} zIndexRange={[10, 0]}>
+        <div className="w-16 h-16 border-2 border-green-500/50 flex items-center justify-center relative shadow-[0_0_15px_rgba(52,211,153,0.5)] bg-green-900/10 pointer-events-none">
+           <div className="absolute top-0 left-0 w-2 h-2 border-t-2 border-l-2 border-green-400"></div>
+           <div className="absolute top-0 right-0 w-2 h-2 border-t-2 border-r-2 border-green-400"></div>
+           <div className="absolute bottom-0 left-0 w-2 h-2 border-b-2 border-l-2 border-green-400"></div>
+           <div className="absolute bottom-0 right-0 w-2 h-2 border-b-2 border-r-2 border-green-400"></div>
+           <div className="w-2 h-2 bg-green-500 rounded-sm shadow-[0_0_10px_rgba(52,211,153,1)]"></div>
+        </div>
+      </Html>
+    </group>
+  );
 }
 
-interface Orbiter {
-  offset: number;
-  speed: number;
-  radius: number;
+function NetworkConnections() {
+  const points = NODES.map(v => [v.x, v.y, v.z] as [number, number, number]);
+  const extraPoints1 = [
+    [NODES[0].x, NODES[0].y, NODES[0].z],
+    [NODES[2].x, NODES[2].y, NODES[2].z]
+  ] as [number, number, number][];
+
+  return (
+    <group>
+      <Line points={points} color="#34d399" lineWidth={3} transparent opacity={0.6} />
+      <Line points={extraPoints1} color="#10b981" lineWidth={1.5} transparent opacity={0.3} />
+    </group>
+  );
+}
+
+function EnergyDust() {
+  const pointsRef = useRef<THREE.Points>(null);
+  const particleCount = 2000;
+  
+  const positions = useMemo(() => {
+    const pos = new Float32Array(particleCount * 3);
+    for (let i = 0; i < particleCount * 3; i += 3) {
+      pos[i] = (Math.random() - 0.5) * 60;
+      pos[i+1] = (Math.random() - 0.5) * 40;
+      pos[i+2] = (Math.random() - 0.5) * 120 - 45;
+    }
+    return pos;
+  }, []);
+
+  useFrame((state) => {
+    if (pointsRef.current) {
+      pointsRef.current.rotation.y = state.clock.getElapsedTime() * 0.05;
+      const positions = pointsRef.current.geometry.attributes.position.array as Float32Array;
+      for(let i = 2; i < particleCount * 3; i+=3) {
+        positions[i] += 0.1;
+        if(positions[i] > 20) positions[i] = -120;
+      }
+      pointsRef.current.geometry.attributes.position.needsUpdate = true;
+    }
+  });
+
+  return (
+    <points ref={pointsRef}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" count={particleCount} args={[positions, 3]} />
+      </bufferGeometry>
+      <pointsMaterial size={0.3} color="#6ee7b7" transparent opacity={0.8} sizeAttenuation blending={THREE.AdditiveBlending} />
+    </points>
+  );
+}
+
+function FlightCamera({ scrollProgress }: { scrollProgress: number }) {
+  const { camera } = useThree();
+  const currentTarget = useRef(new THREE.Vector3());
+
+  useFrame((state) => {
+    const nodeIndexFloat = scrollProgress * (NODES.length - 1);
+    const startIndex = Math.floor(nodeIndexFloat);
+    const endIndex = Math.min(startIndex + 1, NODES.length - 1);
+    const lerpFactor = nodeIndexFloat - startIndex;
+
+    const startNode = NODES[startIndex];
+    const endNode = NODES[endIndex];
+    
+    currentTarget.current.lerpVectors(startNode, endNode, lerpFactor);
+    
+    const cameraTarget = currentTarget.current.clone();
+    
+    // Position camera so it looks at the node
+    cameraTarget.z += 15;
+    cameraTarget.y += 2; 
+    
+    // Alternate the camera shift: 
+    // Node 0: shift left (target.x - 8) -> Node appears RIGHT
+    // Node 1: shift right (target.x + 8) -> Node appears LEFT
+    // Node 2: shift left (target.x - 8) -> Node appears RIGHT
+    // Node 3: shift right (target.x + 8) -> Node appears LEFT
+    const shiftX = -8 * Math.cos(nodeIndexFloat * Math.PI);
+    cameraTarget.x += shiftX;
+    
+    cameraTarget.x += Math.sin(state.clock.elapsedTime * 0.3) * 1;
+    cameraTarget.y += Math.cos(state.clock.elapsedTime * 0.2) * 1;
+
+    camera.position.lerp(cameraTarget, 0.05);
+    camera.lookAt(currentTarget.current);
+  });
+
+  return null;
 }
 
 export default function HomeNodeScene({ scrollProgress = 0 }: { scrollProgress?: number }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animRef = useRef<number>(0);
-  const timeRef = useRef(0);
-
-  // Generate particles once
-  const particles = useMemo<Particle[]>(() => {
-    return Array.from({ length: 300 }, () => ({
-      x: (Math.random() - 0.5) * 2000,
-      y: (Math.random() - 0.5) * 2000 - 400,
-      vx: (Math.random() - 0.5) * 0.3,
-      vy: 0.1 + Math.random() * 0.4,
-      r: 0.5 + Math.random() * 2,
-      opacity: 0.1 + Math.random() * 0.4,
-    }));
-  }, []);
-
-  // Orbiters for each node
-  const orbiters = useMemo<Orbiter[][]>(() => {
-    return NODES.map(() =>
-      Array.from({ length: 4 }, (_, i) => ({
-        offset: (i / 4) * Math.PI * 2,
-        speed: 0.3 + Math.random() * 0.4,
-        radius: 40 + Math.random() * 20,
-      }))
-    );
-  }, []);
-
-  // Store scrollProgress in a ref for the animation loop
-  const scrollRef = useRef(scrollProgress);
-  scrollRef.current = scrollProgress;
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const resize = () => {
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = canvas.offsetWidth * dpr;
-      canvas.height = canvas.offsetHeight * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-
-    resize();
-    window.addEventListener("resize", resize);
-
-    const draw = () => {
-      const cw = canvas.offsetWidth;
-      const ch = canvas.offsetHeight;
-      const sp = scrollRef.current;
-      const t = timeRef.current;
-      timeRef.current += 0.016;
-
-      ctx.clearRect(0, 0, cw, ch);
-
-      // --- Camera calculation ---
-      const totalNodes = NODES.length;
-      const nodeIndexFloat = sp * (totalNodes - 1);
-      const currentIndex = Math.floor(nodeIndexFloat);
-      const nextIndex = Math.min(currentIndex + 1, totalNodes - 1);
-      const lerpFactor = nodeIndexFloat - currentIndex;
-
-      const currentNode = NODES[currentIndex];
-      const nextNode = NODES[nextIndex];
-
-      // Interpolate camera target
-      const targetX = currentNode.x + (nextNode.x - currentNode.x) * lerpFactor;
-      const targetY = currentNode.y + (nextNode.y - currentNode.y) * lerpFactor;
-
-      // Alternating left/right shift
-      const shiftX = -350 * Math.cos(nodeIndexFloat * Math.PI);
-
-      // Camera offset (translate so target is centered with shift)
-      const camX = cw / 2 - targetX - shiftX + Math.sin(t * 0.3) * 15;
-      const camY = ch / 2 - targetY + Math.cos(t * 0.2) * 10;
-
-      ctx.save();
-      ctx.translate(camX, camY);
-
-      // --- Draw connection lines ---
-      for (let i = 0; i < NODES.length; i++) {
-        for (let j = i + 1; j < NODES.length; j++) {
-          ctx.beginPath();
-          ctx.moveTo(NODES[i].x, NODES[i].y);
-          ctx.lineTo(NODES[j].x, NODES[j].y);
-          ctx.strokeStyle = "rgba(52, 211, 153, 0.25)";
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        }
-      }
-
-      // --- Draw particles ---
-      for (const p of particles) {
-        p.y += p.vy;
-        p.x += p.vx;
-        if (p.y > 500) { p.y = -1500; p.x = (Math.random() - 0.5) * 2000; }
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(110, 231, 183, ${p.opacity})`;
-        ctx.fill();
-      }
-
-      // --- Draw nodes ---
-      for (let i = 0; i < NODES.length; i++) {
-        const node = NODES[i];
-        const bobY = Math.sin(t * 0.5 + i * 1.5) * 5;
-        const nx = node.x;
-        const ny = node.y + bobY;
-
-        // Outer hexagonal wireframe
-        const hexRadius = 35;
-        ctx.beginPath();
-        for (let s = 0; s < 6; s++) {
-          const angle = (s / 6) * Math.PI * 2 - Math.PI / 6 + t * 0.1;
-          const hx = nx + Math.cos(angle) * hexRadius;
-          const hy = ny + Math.sin(angle) * hexRadius;
-          if (s === 0) ctx.moveTo(hx, hy);
-          else ctx.lineTo(hx, hy);
-        }
-        ctx.closePath();
-        ctx.strokeStyle = "rgba(52, 211, 153, 0.4)";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        // Glow circle (radial gradient)
-        const glowGrad = ctx.createRadialGradient(nx, ny, 0, nx, ny, 30);
-        glowGrad.addColorStop(0, "rgba(74, 222, 128, 0.9)");
-        glowGrad.addColorStop(0.4, "rgba(52, 211, 153, 0.4)");
-        glowGrad.addColorStop(1, "rgba(52, 211, 153, 0)");
-        ctx.beginPath();
-        ctx.arc(nx, ny, 30, 0, Math.PI * 2);
-        ctx.fillStyle = glowGrad;
-        ctx.fill();
-
-        // Inner core
-        ctx.beginPath();
-        ctx.arc(nx, ny, 8, 0, Math.PI * 2);
-        ctx.fillStyle = "#fef08a";
-        ctx.shadowColor = "rgba(254, 240, 138, 0.8)";
-        ctx.shadowBlur = 15;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-
-        // Reticle corners
-        const rSize = 24;
-        const cSize = 6;
-        ctx.strokeStyle = "rgba(74, 222, 128, 0.5)";
-        ctx.lineWidth = 2;
-        // Top-left
-        ctx.beginPath(); ctx.moveTo(nx - rSize, ny - rSize); ctx.lineTo(nx - rSize + cSize, ny - rSize); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(nx - rSize, ny - rSize); ctx.lineTo(nx - rSize, ny - rSize + cSize); ctx.stroke();
-        // Top-right
-        ctx.beginPath(); ctx.moveTo(nx + rSize, ny - rSize); ctx.lineTo(nx + rSize - cSize, ny - rSize); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(nx + rSize, ny - rSize); ctx.lineTo(nx + rSize, ny - rSize + cSize); ctx.stroke();
-        // Bottom-left
-        ctx.beginPath(); ctx.moveTo(nx - rSize, ny + rSize); ctx.lineTo(nx - rSize + cSize, ny + rSize); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(nx - rSize, ny + rSize); ctx.lineTo(nx - rSize, ny + rSize - cSize); ctx.stroke();
-        // Bottom-right
-        ctx.beginPath(); ctx.moveTo(nx + rSize, ny + rSize); ctx.lineTo(nx + rSize - cSize, ny + rSize); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(nx + rSize, ny + rSize); ctx.lineTo(nx + rSize, ny + rSize - cSize); ctx.stroke();
-
-        // Center dot
-        ctx.beginPath();
-        ctx.arc(nx, ny, 3, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(74, 222, 128, 1)";
-        ctx.shadowColor = "rgba(52, 211, 153, 1)";
-        ctx.shadowBlur = 10;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-
-        // Orbiters
-        for (const orb of orbiters[i]) {
-          const ot = t * orb.speed + orb.offset;
-          const ox = nx + Math.cos(ot) * orb.radius;
-          const oy = ny + Math.sin(ot) * orb.radius * 0.5; // Flatten to ellipse
-          ctx.beginPath();
-          ctx.arc(ox, oy, 3, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(74, 124, 255, 0.7)";
-          ctx.shadowColor = "rgba(74, 124, 255, 0.8)";
-          ctx.shadowBlur = 8;
-          ctx.fill();
-          ctx.shadowBlur = 0;
-
-          // Orbiter connection line to node
-          ctx.beginPath();
-          ctx.moveTo(nx, ny);
-          ctx.lineTo(ox, oy);
-          ctx.strokeStyle = "rgba(74, 124, 255, 0.15)";
-          ctx.lineWidth = 1;
-          ctx.stroke();
-        }
-      }
-
-      ctx.restore();
-
-      animRef.current = requestAnimationFrame(draw);
-    };
-
-    draw();
-
-    return () => {
-      cancelAnimationFrame(animRef.current);
-      window.removeEventListener("resize", resize);
-    };
-  }, [particles, orbiters]);
-
   return (
-    <div className="fixed inset-0 w-full h-full z-0 pointer-events-none" style={{ background: "#021c0e" }}>
-      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
-      {/* Fog overlay at edges */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background: "radial-gradient(ellipse at center, transparent 30%, #021c0e 80%)",
-        }}
-      />
+    <div className="fixed inset-0 w-full h-full bg-[#021c0e] z-0 pointer-events-none">
+      <Canvas camera={{ position: [0, 2, 20], fov: 50 }}>
+        <fog attach="fog" args={["#021c0e", 5, 80]} />
+        <ambientLight intensity={0.5} color="#34d399" />
+        <directionalLight position={[10, 20, 10]} intensity={2} color="#6ee7b7" />
+        
+        <FlightCamera scrollProgress={scrollProgress} />
+        
+        <group>
+          {NODES.map((node, i) => (
+            <HubNode key={i} index={i} position={node} scrollProgress={scrollProgress} />
+          ))}
+          <NetworkConnections />
+          <EnergyDust />
+        </group>
+      </Canvas>
     </div>
   );
 }

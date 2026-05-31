@@ -7,7 +7,7 @@ import { events } from "@/data/eventsData";
 export default function EventsPage() {
   return (
     <main className="h-screen w-full bg-[#030305] text-text-primary relative overflow-hidden flex flex-col">
-      {/* 2D Canvas Background & Interactive Nodes */}
+      {/* 3D WebGL Background & Interactive Nodes */}
       <EventNetworkScene events={events} />
 
       {/* HTML Overlay: Title & Filters (Minimal UI to let 3D shine) */}
